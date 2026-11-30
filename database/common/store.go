@@ -149,6 +149,9 @@ type ScaleSetJobsStore interface {
 	CreateOrUpdateScaleSetJob(ctx context.Context, job params.ScaleSetJob) (params.ScaleSetJob, error)
 	ListScaleSetJobs(ctx context.Context, scaleSetID uint) ([]params.ScaleSetJob, error)
 	ListAllScaleSetJobs(ctx context.Context) ([]params.ScaleSetJob, error)
+	// CountScaleSetJobs counts the scale set job ledger by scale set and
+	// status without loading the records.
+	CountScaleSetJobs(ctx context.Context) ([]params.ScaleSetJobCount, error)
 	// ListScaleSetJobsPaginated filters and paginates the scale set job
 	// ledger. A zero scaleSetID lists jobs across all scale sets.
 	ListScaleSetJobsPaginated(ctx context.Context, scaleSetID uint, filter params.ListJobsFilter) (params.ScaleSetJobsPaginatedResponse, error)

@@ -1745,6 +1745,14 @@ type JobsPaginatedResponse = PaginatedResponse[Job]
 // swagger:model ScaleSetJobsPaginatedResponse
 type ScaleSetJobsPaginatedResponse = PaginatedResponse[ScaleSetJob]
 
+// ScaleSetJobCount is the number of scale set jobs a scale set has in a given
+// status. ScaleSetID is zero for jobs that predate scale set tracking.
+type ScaleSetJobCount struct {
+	ScaleSetID uint
+	Status     string
+	Count      int64
+}
+
 // ListJobsFilter narrows down and paginates job listings. The zero value
 // lists the first page of jobs that are not yet completed.
 type ListJobsFilter struct {

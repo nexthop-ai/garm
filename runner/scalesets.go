@@ -19,6 +19,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 
 	runnerErrors "github.com/cloudbase/garm-provider-common/errors"
 	"github.com/cloudbase/garm/auth"
@@ -44,8 +45,36 @@ func (r *Runner) GetScaleSetByID(ctx context.Context, scaleSet uint) (params.Sca
 	return set, nil
 }
 
-// ListAllScaleSetJobs lists the whole scale set job ledger. Used by the
-// metrics collector, the API serves the filtered and paginated variant.
+// CountScaleSetJobs counts the scale set job ledger by scale set and status.
+// Used by the metrics collector.
+func (r *Runner) CountScaleSetJobs(ctx context.Context) ([]params.ScaleSetJobCount, error) {
+	if !auth.IsAdmin(ctx) {
+		return nil, runnerErrors.ErrUnauthorized
+	}
+
+	counts, err := r.store.CountScaleSetJobs(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("error counting scale set jobs: %w", err)
+	}
+	return counts, nil
+}
+
+// ListActiveScaleSetJobs lists the queued and in progress scale set jobs
+// across all scale sets. Used by the metrics collector.
+func (r *Runner) ListActiveScaleSetJobs(ctx context.Context) ([]params.ScaleSetJob, error) {
+	if !auth.IsAdmin(ctx) {
+		return nil, runnerErrors.ErrUnauthorized
+	}
+
+	jobs, err := r.store.ListScaleSetJobsPaginated(ctx, 0, params.ListJobsFilter{PageSize: math.MaxInt32})
+	if err != nil {
+		return nil, fmt.Errorf("error fetching active scale set jobs: %w", err)
+	}
+	return jobs.Results, nil
+}
+
+// ListAllScaleSetJobs lists the whole scale set job ledger. The API serves
+// the filtered and paginated variant.
 func (r *Runner) ListAllScaleSetJobs(ctx context.Context) ([]params.ScaleSetJob, error) {
 	if !auth.IsAdmin(ctx) {
 		return nil, runnerErrors.ErrUnauthorized
