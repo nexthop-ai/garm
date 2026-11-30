@@ -220,6 +220,34 @@ func (s *sqlDatabase) ListAllScaleSetJobs(ctx context.Context) ([]params.ScaleSe
 	return ret, nil
 }
 
+// CountScaleSetJobs counts the scale set job ledger by scale set and status.
+// The ledger keeps a day of jobs (tens of thousands of rows on a busy
+// install), so the metrics collector must not load it whole.
+func (s *sqlDatabase) CountScaleSetJobs(ctx context.Context) ([]params.ScaleSetJobCount, error) {
+	var rows []struct {
+		ScaleSetFkID *uint
+		Status       string
+		Count        int64
+	}
+	q := s.conn.WithContext(ctx).
+		Model(&ScaleSetJob{}).
+		Select("scale_set_fk_id, status, count(*) AS count").
+		Group("scale_set_fk_id, status").
+		Scan(&rows)
+	if q.Error != nil {
+		return nil, fmt.Errorf("error counting scale set jobs: %w", q.Error)
+	}
+
+	ret := make([]params.ScaleSetJobCount, len(rows))
+	for idx, row := range rows {
+		ret[idx] = params.ScaleSetJobCount{Status: row.Status, Count: row.Count}
+		if row.ScaleSetFkID != nil {
+			ret[idx].ScaleSetID = *row.ScaleSetFkID
+		}
+	}
+	return ret, nil
+}
+
 // ListScaleSetJobsPaginated filters and paginates the scale set job ledger,
 // newest first. A zero scaleSetID lists jobs across all scale sets.
 func (s *sqlDatabase) ListScaleSetJobsPaginated(ctx context.Context, scaleSetID uint, filter params.ListJobsFilter) (params.ScaleSetJobsPaginatedResponse, error) {

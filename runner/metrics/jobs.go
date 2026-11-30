@@ -113,12 +113,19 @@ func CollectJobMetric(ctx context.Context, r *runner.Runner) error {
 }
 
 // CollectScaleSetJobMetric collects the metrics for jobs GitHub routed to
-// scale sets.
+// scale sets. The ledger keeps completed jobs for a day, tens of thousands of
+// them on a busy install, so counts come from an aggregate query and only
+// queued and in progress jobs get a per-job status series.
 func CollectScaleSetJobMetric(ctx context.Context, r *runner.Runner) error {
 	metrics.ScaleSetJobStatus.Reset()
 	metrics.ScaleSetJobCount.Reset()
 
-	jobs, err := r.ListAllScaleSetJobs(ctx)
+	jobCounts, err := r.CountScaleSetJobs(ctx)
+	if err != nil {
+		return err
+	}
+
+	jobs, err := r.ListActiveScaleSetJobs(ctx)
 	if err != nil {
 		return err
 	}
@@ -132,28 +139,20 @@ func CollectScaleSetJobMetric(ctx context.Context, r *runner.Runner) error {
 		scaleSetsByID[scaleSet.ID] = scaleSet
 	}
 
-	type scaleSetJobCountKey struct {
-		ScaleSetID uint
-		Status     string
-	}
 	counts := make(map[jobCountKey]int)
-	scaleSetCounts := make(map[scaleSetJobCountKey]int)
-	for _, job := range jobs {
-		key := jobCountKey{Status: job.Status, EntityType: "unknown", EntityName: "unknown"}
-		if scaleSet, ok := scaleSetsByID[job.ScaleSetID]; ok {
+	for _, jobCount := range jobCounts {
+		key := jobCountKey{Status: jobCount.Status, EntityType: "unknown", EntityName: "unknown"}
+		if scaleSet, ok := scaleSetsByID[jobCount.ScaleSetID]; ok {
 			key.EntityType, key.EntityName = scaleSetOwner(scaleSet)
-			scaleSetCounts[scaleSetJobCountKey{ScaleSetID: job.ScaleSetID, Status: job.Status}]++
+			metrics.ScaleSetJobCount.WithLabelValues(
+				fmt.Sprintf("%d", jobCount.ScaleSetID), // label: id
+				scaleSet.Name,                          // label: scaleset_name
+				jobCount.Status,                        // label: status
+			).Set(float64(jobCount.Count))
 		}
-		counts[key]++
+		counts[key] += int(jobCount.Count)
 	}
 	setJobCounts(jobTypeScaleSet, counts)
-	for key, count := range scaleSetCounts {
-		metrics.ScaleSetJobCount.WithLabelValues(
-			fmt.Sprintf("%d", key.ScaleSetID),  // label: id
-			scaleSetsByID[key.ScaleSetID].Name, // label: scaleset_name
-			key.Status,                         // label: status
-		).Set(float64(count))
-	}
 
 	for _, job := range jobs {
 		scaleSetID := ""

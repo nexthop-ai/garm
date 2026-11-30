@@ -16,6 +16,7 @@ package sql
 
 import (
 	"context"
+	"math"
 	"testing"
 	"time"
 
@@ -228,4 +229,30 @@ func (s *ScaleSetJobsTestSuite) TestListScaleSetJobsPaginated() {
 	s.Require().Len(resp.Results, 2)
 	s.Require().EqualValues(2, resp.Pages)
 	s.Require().NotNil(resp.NextPage)
+}
+
+func (s *ScaleSetJobsTestSuite) TestCountScaleSetJobs() {
+	record := func(jobID, msgType string) {
+		msg := s.message(msgType)
+		msg.JobID = jobID
+		_, err := s.Store.CreateOrUpdateScaleSetJob(s.adminCtx, msg.ToScaleSetJob(s.scaleSet.ID, ""))
+		s.Require().NoError(err)
+	}
+	record("00000000-0000-0000-0000-000000000001", params.MessageTypeJobAssigned)
+	record("00000000-0000-0000-0000-000000000002", params.MessageTypeJobStarted)
+	record("00000000-0000-0000-0000-000000000003", params.MessageTypeJobCompleted)
+	record("00000000-0000-0000-0000-000000000004", params.MessageTypeJobCompleted)
+
+	counts, err := s.Store.CountScaleSetJobs(s.adminCtx)
+	s.Require().NoError(err)
+	s.Require().ElementsMatch([]params.ScaleSetJobCount{
+		{ScaleSetID: s.scaleSet.ID, Status: string(params.JobStatusQueued), Count: 1},
+		{ScaleSetID: s.scaleSet.ID, Status: string(params.JobStatusInProgress), Count: 1},
+		{ScaleSetID: s.scaleSet.ID, Status: string(params.JobStatusCompleted), Count: 2},
+	}, counts)
+
+	// The metrics collector lists only the jobs that are not done yet.
+	active, err := s.Store.ListScaleSetJobsPaginated(s.adminCtx, 0, params.ListJobsFilter{PageSize: math.MaxInt32})
+	s.Require().NoError(err)
+	s.Require().Len(active.Results, 2)
 }
