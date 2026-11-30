@@ -499,7 +499,7 @@ func (s *sqlDatabase) SetScaleSetLastMessageID(ctx context.Context, scaleSetID u
 		}
 	}()
 	if err := s.conn.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		dbSet, err := s.getScaleSetByID(tx.Clauses(clause.Locking{Strength: "UPDATE"}), scaleSetID, "Instances", "Enterprise", "Organization", "Repository")
+		dbSet, err := s.getScaleSetByID(tx.Clauses(clause.Locking{Strength: "UPDATE"}), scaleSetID, "Enterprise", "Organization", "Repository")
 		if err != nil {
 			return fmt.Errorf("error fetching scale set: %w", err)
 		}
@@ -512,7 +512,7 @@ func (s *sqlDatabase) SetScaleSetLastMessageID(ctx context.Context, scaleSetID u
 		rowsAffected = result.RowsAffected
 
 		// Reload to get the updated value
-		dbSet, err = s.getScaleSetByID(tx, scaleSetID, "Instances", "Enterprise", "Organization", "Repository")
+		dbSet, err = s.getScaleSetByID(tx, scaleSetID, "Enterprise", "Organization", "Repository")
 		if err != nil {
 			return fmt.Errorf("error reloading scale set: %w", err)
 		}
@@ -536,7 +536,7 @@ func (s *sqlDatabase) SetScaleSetRunnerStatistics(ctx context.Context, scaleSetI
 		}
 	}()
 	if err := s.conn.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		dbSet, err := s.getScaleSetByID(tx.Clauses(clause.Locking{Strength: "UPDATE"}), scaleSetID, "Instances", "Enterprise", "Organization", "Repository")
+		dbSet, err := s.getScaleSetByID(tx.Clauses(clause.Locking{Strength: "UPDATE"}), scaleSetID, "Enterprise", "Organization", "Repository")
 		if err != nil {
 			return fmt.Errorf("error fetching scale set: %w", err)
 		}
@@ -555,7 +555,7 @@ func (s *sqlDatabase) SetScaleSetRunnerStatistics(ctx context.Context, scaleSetI
 		rowsAffected = result.RowsAffected
 
 		// Reload to get the updated value
-		dbSet, err = s.getScaleSetByID(tx, scaleSetID, "Instances", "Enterprise", "Organization", "Repository")
+		dbSet, err = s.getScaleSetByID(tx, scaleSetID, "Enterprise", "Organization", "Repository")
 		if err != nil {
 			return fmt.Errorf("error reloading scale set: %w", err)
 		}
