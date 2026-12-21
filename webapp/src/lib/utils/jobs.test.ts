@@ -40,8 +40,10 @@ describe('fromScaleSetJob', () => {
 	});
 
 	it('falls back to the record creation time when GitHub sent no queue time', () => {
-		const job = fromScaleSetJob({ ...scaleSetJob, queue_time: undefined });
-		expect(job.created_at).toBe('2026-01-01T00:00:05Z');
+		for (const queue_time of [undefined, '0001-01-01T00:00:00Z']) {
+			const job = fromScaleSetJob({ ...scaleSetJob, queue_time });
+			expect(job.created_at).toBe('2026-01-01T00:00:05Z');
+		}
 	});
 
 	it('keeps scale set job IDs apart from webhook job IDs', () => {

@@ -31,8 +31,10 @@ export function fromScaleSetJob(job: ScaleSetJob): QueueJob {
 		runner_name: job.runner_name,
 		run_id: job.workflow_run_id,
 		workflow_run_url: job.workflow_run_url,
-		// "Waiting for" durations count from when GitHub queued the job.
-		created_at: job.queue_time || job.created_at,
+		// "Waiting for" durations count from when GitHub queued the job, if it
+		// said. github.com sends Go's zero time (year 1) for jobs it assigns itself.
+		created_at:
+			job.queue_time && !job.queue_time.startsWith('0001-') ? job.queue_time : job.created_at,
 		updated_at: job.updated_at
 	};
 }
